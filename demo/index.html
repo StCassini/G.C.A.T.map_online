@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <title>G.C.A.T.map_test01</title>
+    <script defer src="./assets/index-Cme0Gv90.js"></script>
+    <link rel="stylesheet" href="./assets/index-CKYn7Eyc.css">
+  </head>
+  <body data-mode="NAVIGATE">
+    <!-- 3D WebGL Viewport -->
+    <main id="viewport" aria-label="3D 六边形航道标注地形图画布"></main>
+
+    <!-- 3D-Anchored Annotation Overlay (Leader Lines + Monochrome Labels) -->
+    <svg id="annotation-svg" aria-hidden="true"></svg>
+    <div id="annotation-layer"></div>
+
+    <!-- Live Accessibility Status Region -->
+    <p id="live-status" role="status" class="sr-only"></p>
+
+    <!-- Top-Left Brand Plate & Wireframe Save / Load Switches -->
+    <div id="top-left-stack">
+      <header id="brand-plate" class="hud-panel">
+        <div class="brand-row">
+          <h1 class="brand-title">G.C.A.T.map_test01</h1>
+          <span class="brand-ver">V1.0</span>
+        </div>
+        <div class="telemetry-row">
+          <span id="telemetry-coord">Q -- · R --</span>
+          <span id="telemetry-tiles">0 HEX</span>
+          <span id="telemetry-fps">60 FPS</span>
+        </div>
+      </header>
+
+      <div id="save-controls" role="group" aria-label="存档、读档与快捷键">
+        <button id="btn-save-open" type="button" class="wire-btn">存档</button>
+        <button id="btn-load-toggle" type="button" class="wire-btn" aria-pressed="false" aria-expanded="false">
+          <span>读档列表</span>
+          <span id="save-count-badge" class="wire-badge">0</span>
+        </button>
+        <button id="btn-shortcuts-toggle" type="button" class="wire-btn" aria-pressed="false" aria-expanded="false">
+          快捷键
+        </button>
+      </div>
+
+      <button
+        id="btn-reset-sandbox"
+        type="button"
+        class="wire-btn wire-btn--slim"
+        title="清空当前沙盘上的全部标记、地形与航道（不影响已保存的存档）"
+      >
+        重构沙盘
+      </button>
+
+      <section id="load-drawer" class="hud-panel" aria-label="存档列表" hidden>
+        <div class="load-drawer-head">
+          <span>已保存存档</span>
+          <button id="btn-load-close" type="button" class="ledger-clear-btn" aria-label="收起列表">×</button>
+        </div>
+        <ul id="save-slot-list"></ul>
+        <p id="save-empty-hint" class="save-empty-hint">暂无存档，点击上方「存档」保存当前地图</p>
+        <div class="load-drawer-foot">
+          <button id="btn-import-json" type="button" class="wire-btn wire-btn--sm">导入存档 (.json)</button>
+          <input id="input-import-json" type="file" accept=".json,application/json" hidden />
+        </div>
+      </section>
+
+      <section id="shortcuts-drawer" class="hud-panel" aria-label="快捷键对照表" hidden>
+        <div class="load-drawer-head">
+          <span>快捷键对照表</span>
+          <button id="btn-shortcuts-close" type="button" class="ledger-clear-btn" aria-label="收起快捷键">×</button>
+        </div>
+        <div class="shortcuts-body">
+          <div class="shortcuts-group">
+            <div class="shortcuts-group-title">视角与移动</div>
+            <div class="shortcut-row"><kbd class="shortcut-kbd">W / A / S / D</kbd><span>平移地图视角</span></div>
+            <div class="shortcut-row"><kbd class="shortcut-kbd">↑ / ↓ / ← / →</kbd><span>控制视角俯仰与旋转</span></div>
+            <div class="shortcut-row"><kbd class="shortcut-kbd">滚轮</kbd><span>缩放视角</span></div>
+            <div class="shortcut-row"><kbd class="shortcut-kbd">左键拖拽</kbd><span>拖拽平移地图</span></div>
+            <div class="shortcut-row"><kbd class="shortcut-kbd">Alt+左键 / 中键</kbd><span>自由旋转与俯仰</span></div>
+            <div class="shortcut-row"><kbd class="shortcut-kbd">V</kbd><span>切换俯视 / 斜视</span></div>
+            <div class="shortcut-row"><kbd class="shortcut-kbd">R</kbd><span>重置默认视角</span></div>
+          </div>
+          <div class="shortcuts-group">
+            <div class="shortcuts-group-title">标注与模式</div>
+            <div class="shortcut-row"><kbd class="shortcut-kbd">左键单击</kbd><span>打开区块轮盘</span></div>
+            <div class="shortcut-row"><kbd class="shortcut-kbd">G</kbd><span>开关地形标注模式</span></div>
+            <div class="shortcut-row"><kbd class="shortcut-kbd">右键选区</kbd><span>打开地形轮盘</span></div>
+            <div class="shortcut-row"><kbd class="shortcut-kbd">Enter</kbd><span>确认航道 / 扩散环</span></div>
+            <div class="shortcut-row"><kbd class="shortcut-kbd">Backspace</kbd><span>撤销航道节点</span></div>
+            <div class="shortcut-row"><kbd class="shortcut-kbd">Esc</kbd><span>退出当前模式 / 关闭轮盘</span></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Top-Right Minimalist Corner Toolbar -->
+    <div id="primary-toolbar" class="hud-panel" role="toolbar" focusgroup="toolbar wrap" aria-label="地图工具栏">
+      <div role="group" aria-label="地形与视图">
+        <button
+          id="btn-terrain-mark"
+          type="button"
+          class="tb-btn"
+          aria-pressed="false"
+          title="进入 / 退出地形标注模式 (G)"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+            <polygon points="12 3 21 8 12 13 3 8 12 3" />
+            <polyline points="3 13 12 18 21 13" />
+            <polyline points="3 18 12 23 21 18" />
+          </svg>
+          <span>地形标注</span>
+        </button>
+        <button
+          id="btn-topdown"
+          type="button"
+          class="tb-btn tb-btn--icon"
+          aria-pressed="false"
+          aria-label="切换俯视与斜视视角"
+          title="切换俯视 / 斜视视角 (V)"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+            <polygon points="12 2 20 6.5 20 17.5 12 22 4 17.5 4 6.5 12 2" />
+            <circle cx="12" cy="12" r="2.2" />
+          </svg>
+        </button>
+        <button
+          id="btn-reset-view"
+          type="button"
+          class="tb-btn tb-btn--icon"
+          aria-label="重置视角"
+          title="重置默认视角 (R)"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <polyline points="3 3 3 8 8 8" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom-Left Stack: Zoom Controls + Weather Mode Square Button & Probability Panel -->
+    <div id="bottom-left-stack">
+      <div
+        id="zoom-controls"
+        class="hud-panel"
+        role="toolbar"
+        aria-orientation="vertical"
+        focusgroup="toolbar wrap block"
+        aria-label="缩放控制"
+      >
+        <button id="btn-zoom-in" type="button" class="tb-btn tb-btn--icon" aria-label="放大" title="放大">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+        </button>
+        <span role="separator" aria-orientation="horizontal"></span>
+        <button id="btn-zoom-out" type="button" class="tb-btn tb-btn--icon" aria-label="缩小" title="缩小">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="weather-controls" aria-label="天气模式控制">
+        <button
+          id="btn-weather-toggle"
+          type="button"
+          class="weather-square-btn"
+          aria-pressed="false"
+          title="开启 / 关闭天气预览模式"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65">
+            <path d="M6.5 16.5h11a3.5 3.5 0 0 0 .4-6.98A5 5 0 0 0 8.2 8.2 3.8 3.8 0 0 0 6.5 16.5Z" />
+            <polyline points="11 16.5 9.5 20 12.5 20 11 23" />
+          </svg>
+          <span>天气模式</span>
+        </button>
+        <button
+          id="btn-weather-prob"
+          type="button"
+          class="weather-prob-btn"
+          aria-pressed="false"
+          aria-expanded="false"
+          title="展开灾难天气概率调节菜单"
+        >
+          概率调节
+        </button>
+      </div>
+
+      <section
+        id="weather-prob-panel"
+        class="hud-panel weather-prob-panel"
+        aria-label="灾难天气概率调节"
+        aria-hidden="true"
+      >
+        <div class="load-drawer-head">
+          <span>灾难天气概率调节</span>
+          <button id="btn-weather-prob-close" type="button" class="ledger-clear-btn" aria-label="收起概率调节">×</button>
+        </div>
+        <div class="weather-prob-body">
+          <label class="weather-prob-item" for="prob-thunderstorm">
+            <div class="weather-prob-row">
+              <span class="weather-prob-label">
+                <i class="weather-swatch" style="background: #93c5fd"></i>
+                <span>雷暴</span>
+                <small>Thunderstorm</small>
+              </span>
+              <span id="prob-val-thunderstorm" class="weather-prob-val">30%</span>
+            </div>
+            <input id="prob-thunderstorm" type="range" min="0" max="100" step="1" value="30" class="weather-range" />
+          </label>
+
+          <label class="weather-prob-item" for="prob-sandstorm">
+            <div class="weather-prob-row">
+              <span class="weather-prob-label">
+                <i class="weather-swatch" style="background: #c49a5c"></i>
+                <span>沙尘暴</span>
+                <small>Sandstorm</small>
+              </span>
+              <span id="prob-val-sandstorm" class="weather-prob-val">45%</span>
+            </div>
+            <input id="prob-sandstorm" type="range" min="0" max="100" step="1" value="45" class="weather-range" />
+          </label>
+
+          <label class="weather-prob-item" for="prob-emp">
+            <div class="weather-prob-row">
+              <span class="weather-prob-label">
+                <i class="weather-swatch" style="background: #facc15"></i>
+                <span>电磁风暴</span>
+                <small>EMP Storm</small>
+              </span>
+              <span id="prob-val-emp" class="weather-prob-val">75%</span>
+            </div>
+            <input id="prob-emp" type="range" min="0" max="100" step="1" value="75" class="weather-range" />
+          </label>
+
+          <label class="weather-prob-item" for="prob-heavy-rain">
+            <div class="weather-prob-row">
+              <span class="weather-prob-label">
+                <i class="weather-swatch" style="background: #7c90a6"></i>
+                <span>强降雨</span>
+                <small>Heavy Rain</small>
+              </span>
+              <span id="prob-val-heavy-rain" class="weather-prob-val">65%</span>
+            </div>
+            <input id="prob-heavy-rain" type="range" min="0" max="100" step="1" value="65" class="weather-range" />
+          </label>
+        </div>
+        <div class="weather-prob-foot">
+          <button id="btn-weather-regen" type="button" class="slot-action-btn slot-action-btn--primary">重新生成</button>
+          <button id="btn-weather-reset" type="button" class="slot-action-btn">恢复默认</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Bottom-Center Mode Status & Active Route Subbar -->
+    <div id="status-stack">
+      <!-- Route Drawing Mode Subbar -->
+      <div
+        id="route-subbar"
+        class="mode-subbar"
+        role="toolbar"
+        focusgroup="toolbar wrap"
+        aria-label="航道绘制控制"
+        hidden
+      >
+        <div role="group" aria-label="路径模式">
+          <button id="btn-snap-hex" type="button" class="tb-btn" aria-pressed="true" title="沿六边形网格吸附">
+            六边形吸附
+          </button>
+          <button id="btn-snap-free" type="button" class="tb-btn" aria-pressed="false" title="自由平滑路径">
+            自由路径
+          </button>
+        </div>
+        <span role="separator" aria-orientation="vertical"></span>
+        <span id="route-point-count" class="subbar-stat">1 节点</span>
+        <span role="separator" aria-orientation="vertical"></span>
+        <div role="group" aria-label="航道操作">
+          <button id="btn-route-undo" type="button" class="tb-btn" aria-disabled="true" title="撤销上一个节点 (Backspace)">
+            撤销点
+          </button>
+          <button id="btn-route-finish" type="button" class="tb-btn tb-btn--primary" aria-disabled="true" title="确认并保存航道 (Enter / 双击)">
+            完成航道
+          </button>
+          <button id="btn-route-cancel" type="button" class="tb-btn" title="取消当前航道 (Esc)">
+            取消
+          </button>
+        </div>
+      </div>
+
+      <!-- Terrain Annotation Mode Subbar -->
+      <div
+        id="terrain-subbar"
+        class="mode-subbar"
+        role="toolbar"
+        focusgroup="toolbar wrap"
+        aria-label="地形标注控制"
+        hidden
+      >
+        <span id="terrain-selected-count" class="subbar-stat">已选 0 区块</span>
+        <span role="separator" aria-orientation="vertical"></span>
+        <div role="group" aria-label="选区操作">
+          <button id="btn-terrain-clear" type="button" class="tb-btn" aria-disabled="true" title="清除当前选区">
+            清除选区
+          </button>
+          <button id="btn-terrain-exit" type="button" class="tb-btn tb-btn--primary" title="退出地形标注模式 (Esc)">
+            完成退出
+          </button>
+        </div>
+      </div>
+
+      <!-- Persistent State Machine Status Strip -->
+      <div id="status-bar" data-mode="NAVIGATE">
+        <span id="status-mode-dot" class="mode-dot mode-dot--navigate" aria-hidden="true"></span>
+        <span id="status-mode-title">浏览模式</span>
+        <span class="status-divider" aria-hidden="true"></span>
+        <span id="status-hint">左键单击区块打开轮盘 · WASD 平移 · 方向键视角 · 滚轮缩放</span>
+      </div>
+    </div>
+
+    <!-- Bottom-Right Saved Routes Ledger -->
+    <aside id="route-ledger" class="hud-panel" aria-label="已绘制航道列表" hidden>
+      <div class="ledger-head">
+        <span class="ledger-head-left">
+          <span>已标航道</span>
+          <span id="route-count-badge" class="ledger-badge">0</span>
+        </span>
+        <button id="btn-clear-routes" type="button" class="ledger-clear-btn">清空</button>
+      </div>
+      <ul id="route-list"></ul>
+    </aside>
+
+    <!-- Bottom-Right Minimalist Real-Time FPS Indicator (Black DengXian) -->
+    <div id="corner-fps" aria-hidden="true">60 FPS</div>
+
+    <!-- 3D-Tilting Radial Wheel Menu Overlay -->
+    <div id="radial-menu-host" class="rw-host" hidden></div>
+
+    <!-- Native Modal <dialog> for English-Only Floating Surface Text ("批注文本") -->
+    <dialog id="surface-text-dialog" closedby="any" aria-labelledby="surface-dialog-title">
+      <div class="dlg-header">
+        <h1 id="surface-dialog-title" class="dlg-title">批注文本 · 统一英文显示</h1>
+        <span id="surface-coord-tag" class="dlg-coord">HEX [ +0, +0 ]</span>
+      </div>
+      <form id="surface-text-form" method="dialog">
+        <div class="dlg-body">
+          <div class="field">
+            <div class="field-head">
+              <label for="surface-primary-input">输入文本（中文自动转英文，英文直接保留）</label>
+              <span id="surface-lang-badge" class="lang-badge">统一英文输出</span>
+            </div>
+            <input
+              id="surface-primary-input"
+              name="primary"
+              type="text"
+              maxlength="40"
+              placeholder="例如：中央 / 主航道入口 / North Harbor"
+              autocomplete="off"
+              autofocus
+            />
+          </div>
+
+          <div class="field">
+            <div class="field-head">
+              <label for="surface-secondary-input">最终显示英文（可手动微调）</label>
+              <button id="surface-retranslate-btn" type="button" class="mini-link-btn">重新翻译</button>
+            </div>
+            <input
+              id="surface-secondary-input"
+              name="secondary"
+              type="text"
+              maxlength="60"
+              placeholder="自动生成英文文本"
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="bilingual-preview" aria-label="悬停效果预览">
+            <span class="bilingual-preview-tag">悬停独立悬浮预览</span>
+            <div class="bilingual-preview-card">
+              <span id="surface-preview-primary" class="bp-primary is-placeholder">English Text</span>
+            </div>
+            <span class="bilingual-preview-stem" aria-hidden="true"></span>
+          </div>
+        </div>
+        <div class="dlg-footer">
+          <button id="surface-delete-btn" type="submit" value="delete" class="dlg-btn dlg-btn--danger" hidden>
+            清除文本
+          </button>
+          <div class="dlg-actions-right">
+            <button type="submit" value="cancel" class="dlg-btn">取消</button>
+            <button type="submit" value="save" class="dlg-btn dlg-btn--primary">应用到区块</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Native Modal <dialog> for Floating Leader-Line Annotation -->
+    <dialog id="annotation-dialog" closedby="any" aria-labelledby="annotation-dialog-title">
+      <div class="dlg-header">
+        <h1 id="annotation-dialog-title" class="dlg-title">悬浮标注</h1>
+        <span id="annotation-coord-tag" class="dlg-coord">HEX [ +0, +0 ]</span>
+      </div>
+      <form id="annotation-form" method="dialog">
+        <div class="dlg-body">
+          <div class="field">
+            <label for="annotation-title-input">标注标题</label>
+            <input
+              id="annotation-title-input"
+              name="title"
+              type="text"
+              maxlength="40"
+              placeholder="例如：主航道入口 / 礁石警示点"
+              autocomplete="off"
+              autofocus
+            />
+          </div>
+          <div class="field">
+            <label for="annotation-note-input">补充备注（可选）</label>
+            <textarea
+              id="annotation-note-input"
+              name="note"
+              rows="3"
+              maxlength="140"
+              placeholder="水深、航向或通行提示..."
+            ></textarea>
+          </div>
+        </div>
+        <div class="dlg-footer">
+          <button id="annotation-delete-btn" type="submit" value="delete" class="dlg-btn dlg-btn--danger" hidden>
+            删除标注
+          </button>
+          <div class="dlg-actions-right">
+            <button type="submit" value="cancel" class="dlg-btn">取消</button>
+            <button type="submit" value="save" class="dlg-btn dlg-btn--primary">保存标注</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Native Modal <dialog> for Saving Map Snapshot -->
+    <dialog id="save-dialog" closedby="any" aria-labelledby="save-dialog-title">
+      <div class="dlg-header">
+        <h1 id="save-dialog-title" class="dlg-title">保存当前地图</h1>
+        <span class="dlg-coord">G.C.A.T.</span>
+      </div>
+      <form id="save-form" method="dialog">
+        <div class="dlg-body">
+          <div class="field">
+            <label for="save-name-input">存档名称</label>
+            <input
+              id="save-name-input"
+              name="name"
+              type="text"
+              maxlength="48"
+              placeholder="输入存档名称…"
+              autocomplete="off"
+              autofocus
+            />
+          </div>
+          <p id="save-summary-hint" class="save-summary-hint">将保存全部区块颜色、地形、标注、文本、扩散环、航道与当前视角。</p>
+        </div>
+        <div class="dlg-footer">
+          <div class="dlg-actions-right">
+            <button type="submit" value="cancel" class="dlg-btn">取消</button>
+            <button type="submit" value="save" class="dlg-btn dlg-btn--primary">确认存档</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Native Modal <dialog> for Renaming Terrain Region (>= 2 connected tiles) -->
+    <dialog id="terrain-rename-dialog" closedby="any" aria-labelledby="terrain-rename-title">
+      <div class="dlg-header">
+        <h1 id="terrain-rename-title" class="dlg-title">重命名地形区</h1>
+        <span class="dlg-coord">TERRAIN</span>
+      </div>
+      <form id="terrain-rename-form" method="dialog">
+        <div class="dlg-body">
+          <div class="field">
+            <label for="terrain-rename-en-input">英文大字标题</label>
+            <input
+              id="terrain-rename-en-input"
+              name="enTitle"
+              type="text"
+              maxlength="40"
+              placeholder="例如：Northern Ridge / Plateau01"
+              autocomplete="off"
+              autofocus
+            />
+          </div>
+          <div class="field">
+            <label for="terrain-rename-zh-input">中文小字副标题</label>
+            <input
+              id="terrain-rename-zh-input"
+              name="zhSubtitle"
+              type="text"
+              maxlength="32"
+              placeholder="例如：北部高地 / 一号高原"
+              autocomplete="off"
+            />
+          </div>
+        </div>
+        <div class="dlg-footer">
+          <div class="dlg-actions-right">
+            <button type="submit" value="cancel" class="dlg-btn">取消</button>
+            <button type="submit" value="save" class="dlg-btn dlg-btn--primary">确认重命名</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+  </body>
+</html>

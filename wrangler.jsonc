@@ -1,0 +1,8 @@
+{
+  // Cloudflare Workers Static Assets 配置（连接 GitHub 后自动识别，无需构建命令）
+  "name": "gcat-map-site",
+  "compatibility_date": "2026-12-29",
+  "assets": {
+    "directory": "./"
+  }
+}

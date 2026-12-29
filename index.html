@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G.C.A.T. MAP — 通用航道标注地形图「第一版」</title>
+  <meta name="description" content="G.C.A.T.map_test01：基于 Three.js 的极简纯白 3D 六边形航道与地形标注软件。无限六边形世界、航道绘制、地形标注、战术区域、灾难天气与 A* 安全绕行。" />
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- SVG symbol library -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="logo" viewBox="0 0 256 256">
+        <polygon points="108.8,46.1 165.3,78.7 165.3,144.0 108.8,176.6 52.3,144.0 52.3,78.7" fill="none" stroke="currentColor" stroke-width="13" stroke-linejoin="miter" />
+        <polygon points="147.2,79.4 203.7,112.0 203.7,177.3 147.2,209.9 90.7,177.3 90.7,112.0" fill="none" stroke="currentColor" stroke-width="13" stroke-linejoin="miter" />
+      </symbol>
+      <symbol id="hexglyph" viewBox="0 0 100 100">
+        <polygon points="50,6 88,28 88,72 50,94 12,72 12,28" fill="none" stroke="currentColor" stroke-width="15" />
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- ============ BOOT SEQUENCE ============ -->
+  <div id="boot" aria-hidden="true">
+    <div class="boot-stage boot-logo">
+      <svg class="boot-mark" viewBox="0 0 256 256">
+        <polygon class="draw" points="108.8,46.1 165.3,78.7 165.3,144.0 108.8,176.6 52.3,144.0 52.3,78.7" />
+        <polygon class="draw d2" points="147.2,79.4 203.7,112.0 203.7,177.3 147.2,209.9 90.7,177.3 90.7,112.0" />
+      </svg>
+      <div class="boot-word">G · C · A · T</div>
+      <div class="boot-req"><i></i> REQUEST RECEIVED</div>
+    </div>
+    <div class="boot-stage boot-auth">
+      <div class="auth-ring"></div>
+      <span class="auth-arc a1"></span><span class="auth-arc a2"></span>
+      <span class="auth-dot o1"></span><span class="auth-dot o2"></span>
+      <div class="auth-text" data-text="PERMISSION AUTHORIZED"></div>
+    </div>
+    <div class="boot-stage boot-welcome">WELCOME TO</div>
+    <button class="boot-skip" type="button">SKIP ▸</button>
+  </div>
+
+  <!-- ============ FIXED OS CHROME ============ -->
+  <header class="os-brand" aria-label="G.C.A.T. MAP">
+    <a href="#top" class="brand-link">
+      <span class="b1">G.C.A.T. MAP</span>
+      <span class="b2">GENERAL CHANNEL ANNOTATED TERRAIN</span>
+      <span class="b3">NAVIGATION <b>OS</b></span>
+    </a>
+  </header>
+
+  <nav class="os-nav" aria-label="主导航">
+    <a href="#overview"><i>01</i>OVERVIEW</a>
+    <a href="#modules"><i>02</i>MODULES</a>
+    <a href="#hazard"><i>03</i>HAZARD</a>
+    <a href="#spec"><i>04</i>SPEC</a>
+    <a href="#access"><i>05</i>ACCESS</a>
+    <a class="nav-cta" href="demo/index.html" target="_blank" rel="noopener">LAUNCH DEMO</a>
+  </nav>
+
+  <div class="os-rail" aria-hidden="true"><span class="rail-dot"></span></div>
+  <div class="os-section-label" aria-hidden="true"><span id="sectionLabel">SELECTING FILES</span></div>
+  <div class="os-caption" aria-live="polite"><span id="caption">读取完毕，校验通过</span></div>
+  <div class="os-powered" aria-hidden="true">POWERED BY <b>G.C.A.T.</b> <i></i></div>
+
+  <main id="top">
+    <!-- ============ HERO ============ -->
+    <section class="hero" data-label="SELECTING FILES" data-caption="通用航道标注地形图「第一版」· 访问已授权">
+      <canvas id="hexfield" aria-hidden="true"></canvas>
+      <div class="hero-veil" aria-hidden="true"></div>
+      <div class="hero-giant" aria-hidden="true">G&nbsp;C&nbsp;A&nbsp;T</div>
+
+      <div class="hero-content">
+        <div class="tag-row reveal">
+          <span class="chip chip-search"><i></i>SEARCHING</span>
+          <span class="meta">FILE NUMBER: GCAT-01 &nbsp;/&nbsp; CONFIDENTIALITY: OPEN USE</span>
+        </div>
+        <h1 class="hero-title reveal">
+          <span class="ht-zh">通用航道<br />标注地形图</span>
+          <span class="ht-ver">「第一版」</span>
+        </h1>
+        <p class="hero-en reveal">G.C.A.T.map_test01 &nbsp;<b>V1.0</b></p>
+        <p class="hero-desc reveal">基于 <b>Three.js + TypeScript + Vite</b> 的极简纯白 3D 六边形航道与地形标注软件。<br />在无限延展的瓷白蜂巢沙盘上，绘制航道、雕刻地形、圈定战术区域，并预演灾难天气对航线的影响。</p>
+        <div class="hero-cta reveal">
+          <a class="btn btn-solid" href="demo/index.html" target="_blank" rel="noopener"><span>在线体验</span><small>LAUNCH DEMO</small></a>
+          <a class="btn btn-line" href="#access"><span>获取与运行</span><small>ACCESS</small></a>
+        </div>
+      </div>
+
+      <aside class="hero-telemetry glass reveal" aria-label="实时遥测">
+        <div class="tl-head"><span>TELEMETRY</span><span class="blink">● LIVE</span></div>
+        <dl>
+          <div><dt>COORD</dt><dd id="tlCoord">Q +00 · R +00</dd></div>
+          <div><dt>TILES</dt><dd>∞ HEX</dd></div>
+          <div><dt>CHUNK</dt><dd>16 × 16</dd></div>
+          <div><dt>FRAME</dt><dd id="tlFps">60 FPS</dd></div>
+          <div><dt>MODE</dt><dd id="tlMode">NAVIGATE</dd></div>
+        </dl>
+        <div class="tl-bar"><i></i></div>
+      </aside>
+
+      <div class="hero-scroll" aria-hidden="true"><span>SCROLL</span><i></i></div>
+      <span class="cross c1" aria-hidden="true"></span><span class="cross c2" aria-hidden="true"></span>
+      <span class="sq sq-o" aria-hidden="true"></span><span class="sq sq-k" aria-hidden="true"></span>
+    </section>
+
+    <!-- ============ OVERVIEW ============ -->
+    <section id="overview" class="overview" data-label="OVERVIEW SECTION" data-caption="一张纯白的沙盘，承载全部航道与地形信息">
+      <div class="sec-index reveal"><span>01</span><i></i>OVERVIEW</div>
+      <div class="ov-grid">
+        <div class="ov-text">
+          <h2 class="h-big reveal">WELCOME TO<br /><span class="ink-o">G.C.A.T.</span> MAP</h2>
+          <p class="lead reveal">「通用航道标注地形图」是一款面向航线规划、地形推演与战术标注的桌面级 3D 沙盘工具。所有区块均以纯白瓷感塑料材质、清漆高光与柔和阴影渲染，界面采用极简线框语言——信息只在需要时出现。</p>
+          <p class="lead reveal">它被封装为<b>无控制台窗口的 Windows 原生启动器</b>，双击即可运行，常驻系统托盘；同时在 <code>window.GCATMap</code> 暴露标准接口，便于后续脚本与插件扩展。</p>
+        </div>
+        <div class="ov-panel glass reveal">
+          <span class="screw s1"></span><span class="screw s2"></span>
+          <div class="ov-panel-tag">CONFIDENTIALITY: <b>OPEN USE</b></div>
+          <svg class="ov-diag" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="6" y1="94" x2="94" y2="6" /></svg>
+          <img src="assets/img/shot-overview.jpg" alt="G.C.A.T. 地图全景：浅蓝航道、山脉、高原、实控区域与打击区域" loading="lazy" />
+          <div class="ov-panel-foot"><span>■ MAP SNAPSHOT</span><span>GCAT-01 / OVERVIEW</span></div>
+        </div>
+      </div>
+
+      <ul class="stats">
+        <li class="reveal"><b data-count="16">16</b><sup>×16</sup><span>CHUNK STREAMING</span><em>分块流式加载的无限六边形世界</em></li>
+        <li class="reveal"><b data-count="15295">15,295</b><span>INITIAL HEX TILES</span><em>初始 4 倍规模地图区块</em></li>
+        <li class="reveal"><b data-count="6">6</b><span>TERRAIN KINDS</span><em>平原 / 高原 / 山脉 / 盆地 / 谷地 / 实控</em></li>
+        <li class="reveal"><b data-count="4">4</b><span>HAZARD WEATHER</span><em>雷暴 / 沙尘暴 / 电磁风暴 / 强降雨</em></li>
+        <li class="reveal"><b>A*</b><span>SAFE DETOUR</span><em>一键规划避险绕行航线</em></li>
+      </ul>
+    </section>
+
+    <!-- ============ MODULE HUB ============ -->
+    <section id="modules" class="hub" data-label="SECTION INDEX" data-caption="通用航道标注地形图 · 总设八部">
+      <div class="hub-letters" aria-hidden="true">G&nbsp;&nbsp;C&nbsp;&nbsp;A&nbsp;&nbsp;T</div>
+      <div class="sec-index reveal"><span>02</span><i></i>MODULES</div>
+      <div class="hub-stage" id="hubStage">
+        <svg class="hub-lines" viewBox="0 0 1000 620" preserveAspectRatio="none" aria-hidden="true">
+          <line x1="120" y1="0" x2="440" y2="250" /><line x1="880" y1="0" x2="560" y2="250" />
+          <line x1="120" y1="620" x2="440" y2="370" /><line x1="880" y1="620" x2="560" y2="370" />
+        </svg>
+        <span class="chip chip-search hub-search"><i></i>SEARCHING</span>
+        <span class="sq hub-sq1"></span><span class="sq hub-sq2"></span><span class="sq sq-o hub-sq3"></span>
+        <span class="ghost g1"></span><span class="ghost g2"></span><span class="ghost g3"></span><span class="ghost g4"></span>
+
+        <div class="hub-core">
+          <div class="tile tile-xl">
+            <span class="t-abbr">GCAT<br />MAP</span>
+            <span class="t-sub">GENERAL CHANNEL ANNOTATED TERRAIN</span>
+          </div>
+        </div>
+
+        <a class="tile tile-sm dark hub-t t1" href="#m-hex" data-cap="六边形地形引擎"><span class="t-abbr">HEX</span><span class="t-sub">TERRAIN ENGINE</span></a>
+        <a class="tile tile-sm light hub-t t2" href="#m-rout" data-cap="航道绘制系统"><span class="t-abbr">R<svg class="hx"><use href="#hexglyph" /></svg>UT</span><span class="t-sub">CHANNEL ROUTING</span></a>
+        <a class="tile tile-sm dark hub-t t3" href="#m-terr" data-cap="地形标注模式"><span class="t-abbr">TERR</span><span class="t-sub">TERRAIN MARKING</span></a>
+        <a class="tile tile-sm light hub-t t4" href="#m-zone" data-cap="战术区域标记"><span class="t-abbr">Z<svg class="hx"><use href="#hexglyph" /></svg>NE</span><span class="t-sub">TACTICAL ZONES</span></a>
+        <a class="tile tile-sm dark hub-t t5" href="#m-note" data-cap="批注与色彩标记"><span class="t-abbr">N<svg class="hx"><use href="#hexglyph" /></svg>TE</span><span class="t-sub">ANNOTATION</span></a>
+        <a class="tile tile-sm light hub-t t6" href="#hazard" data-cap="灾难天气系统"><span class="t-abbr">WTHR</span><span class="t-sub">HAZARD WEATHER</span></a>
+        <a class="tile tile-sm dark hub-t t7" href="#m-save" data-cap="存档与读档"><span class="t-abbr">SAVE</span><span class="t-sub">SNAPSHOT SYSTEM</span></a>
+        <a class="tile tile-sm light hub-t t8" href="#spec" data-cap="二次开发接口"><span class="t-abbr">API</span><span class="t-sub">EXTENSION</span></a>
+      </div>
+      <p class="hub-cap" id="hubCap">选择一个部门以载入档案 · SELECT A SECTION</p>
+    </section>
+
+    <!-- ============ MODULE FILES ============ -->
+    <div class="files">
+      <div class="files-rail" aria-hidden="true"><span class="files-dot"></span></div>
+
+      <!-- HEX -->
+      <section id="m-hex" class="file" data-label="TERRAIN ENGINE SECTION" data-caption="无限分块的六边形世界，任意坐标保持恒定帧率">
+        <div class="file-side">
+          <div class="tile tile-md dark reveal"><span class="t-tag">SECTION</span><span class="t-abbr">HEX</span><span class="t-sub">TERRAIN ENGINE SECTION</span></div>
+          <ul class="doc-lines reveal" aria-hidden="true"><li></li><li></li><li></li><li class="s"></li></ul>
+          <p class="file-no reveal">■ HEX-001</p>
+        </div>
+        <div class="file-body">
+          <div class="file-glass glass reveal">
+            <span class="screw s1"></span><span class="screw s2"></span>
+            <div class="fg-ghost" aria-hidden="true">HEX ENGINE</div>
+            <figure class="fg-shot"><img src="assets/img/shot-top.jpg" alt="俯视视角下的六边形地图" loading="lazy" /></figure>
+            <div class="nameplate">
+              <span class="np-role">MODULE 01</span>
+              <span class="np-name">HEX TERRAIN ENGINE</span>
+              <span class="np-zh">无限六边形地形引擎</span>
+            </div>
+            <div class="info-card">
+              <div class="ic-head">INFO</div>
+              <dl>
+                <div><dt>CHUNK</dt><dd>16×16 · 256 HEX</dd></div>
+                <div><dt>RENDER</dt><dd>InstancedMesh ×2</dd></div>
+                <div><dt>POOL</dt><dd>对象池回收</dd></div>
+              </dl>
+            </div>
+          </div>
+          <div class="file-text">
+            <h3 class="reveal">像 Minecraft 一样流式加载的瓷白蜂巢</h3>
+            <ul class="feat reveal">
+              <li><b>无限轴向坐标平面</b>：按 16×16（256 格）切分区块，跟随相机视锥自动扩展与卸载，带滞后缓冲，不留空白。</li>
+              <li><b>双层 InstancedMesh + 对象池</b>：任意坐标都保持恒定帧率与显存占用；空闲态自动跳过逐块波浪遍历。</li>
+              <li><b>纯白瓷感材质</b>：清漆高光、柔和阴影与微缝隙 AO，让每一枚六棱柱都清晰可读。</li>
+              <li><b>永久区块 ID</b>：修改过的区块以 (q, r) 稀疏注册，存档与读档精确还原。</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ROUT -->
+      <section id="m-rout" class="file" data-label="CHANNEL ROUTING SECTION" data-caption="从左键轮盘开始，绘制一条确认过的航道">
+        <div class="file-side">
+          <div class="tile tile-md dark reveal"><span class="t-tag">SECTION</span><span class="t-abbr">R<svg class="hx"><use href="#hexglyph" /></svg>UT</span><span class="t-sub">CHANNEL ROUTING SECTION</span></div>
+          <ul class="doc-lines reveal" aria-hidden="true"><li></li><li></li><li class="s"></li><li></li></ul>
+          <p class="file-no reveal">■ ROUT-001</p>
+        </div>
+        <div class="file-body">
+          <div class="file-glass glass reveal">
+            <span class="screw s1"></span><span class="screw s2"></span>
+            <div class="fg-ghost" aria-hidden="true">CHANNEL</div>
+            <figure class="fg-shot"><img src="assets/img/shot-route.jpg" alt="浅蓝色已确认航道与悬浮标注卡片" loading="lazy" /></figure>
+            <div class="nameplate">
+              <span class="np-role">MODULE 02</span>
+              <span class="np-name">CHANNEL ROUTING</span>
+              <span class="np-zh">航道绘制系统</span>
+            </div>
+            <div class="info-card">
+              <div class="ic-head">INFO</div>
+              <dl>
+                <div><dt>SNAP</dt><dd>六边形 / 自由</dd></div>
+                <div><dt>CONFIRM</dt><dd>Enter / 双击</dd></div>
+                <div><dt>UNDO</dt><dd>Backspace</dd></div>
+              </dl>
+            </div>
+          </div>
+          <div class="file-text">
+            <h3 class="reveal">3D 倾斜轮盘：一次点击，四向抉择</h3>
+            <div class="wheel-demo reveal" aria-label="区块轮盘示意">
+              <div class="wheel" id="wheel">
+                <button type="button" class="ws ws-top" data-tip="批注文本 · 统一英文"><b>批注文本</b><small>统一英文</small></button>
+                <button type="button" class="ws ws-right" data-tip="颜色轮盘 · 区块高亮"><b>颜色轮盘</b><small>区块高亮</small></button>
+                <button type="button" class="ws ws-bottom" data-tip="航道起点 · 绘制航线"><b>航道起点</b><small>绘制航线</small></button>
+                <button type="button" class="ws ws-left" data-tip="悬浮标注 · 引线卡片"><b>悬浮标注</b><small>引线卡片</small></button>
+                <span class="wheel-hub"><svg><use href="#hexglyph" /></svg></span>
+              </div>
+              <p class="wheel-tip" id="wheelTip">悬停扇区 1.5s 双闪高亮 · 未确认航道时自动切换为 5 等份（含「航道终点」）</p>
+            </div>
+            <ul class="feat reveal">
+              <li><b>六边形吸附 / 自由平滑路径</b>两种绘制模式，节点数实时统计，支持逐点撤销。</li>
+              <li><b>确认航道</b>后，经过的区块升级为浅蓝通道，终点挂载 Windows 风格旋转加载高亮环。</li>
+              <li>右下角<b>已标航道列表</b>汇总长度与节点，天气模式下显示实时风险状态与「绕行」按钮。</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- TERR -->
+      <section id="m-terr" class="file" data-label="TERRAIN MARKING SECTION" data-caption="按下 G，滑动成环，雕刻高原、山脉与谷地">
+        <div class="file-side">
+          <div class="tile tile-md dark reveal"><span class="t-tag">SECTION</span><span class="t-abbr">TERR</span><span class="t-sub">TERRAIN MARKING SECTION</span></div>
+          <ul class="doc-lines reveal" aria-hidden="true"><li></li><li class="s"></li><li></li><li></li></ul>
+          <p class="file-no reveal">■ TERR-001</p>
+        </div>
+        <div class="file-body">
+          <div class="file-glass glass reveal">
+            <span class="screw s1"></span><span class="screw s2"></span>
+            <div class="fg-ghost" aria-hidden="true">TERRAIN</div>
+            <figure class="fg-shot"><img src="assets/img/crop-terrain.jpg" alt="地形标注：Mountain01 一号山脉" loading="lazy" /></figure>
+            <div class="nameplate">
+              <span class="np-role">MODULE 03</span>
+              <span class="np-name">TERRAIN MARKING</span>
+              <span class="np-zh">地形标注模式</span>
+            </div>
+            <div class="info-card">
+              <div class="ic-head">INFO</div>
+              <dl>
+                <div><dt>HOTKEY</dt><dd>G</dd></div>
+                <div><dt>SELECT</dt><dd>单击 / 滑动成环</dd></div>
+                <div><dt>MENU</dt><dd>右键 · 6 等份</dd></div>
+              </dl>
+            </div>
+          </div>
+          <div class="file-text">
+            <h3 class="reveal">六种地形，一个右键</h3>
+            <div class="terrain-tabs reveal" role="tablist" aria-label="地形类型">
+              <button role="tab" aria-selected="true" data-t="plateau">高原</button>
+              <button role="tab" aria-selected="false" data-t="mountain">山脉</button>
+              <button role="tab" aria-selected="false" data-t="basin">盆地</button>
+              <button role="tab" aria-selected="false" data-t="valley">谷地</button>
+              <button role="tab" aria-selected="false" data-t="plain">平原</button>
+              <button role="tab" aria-selected="false" data-t="controlled">实控区域</button>
+            </div>
+            <div class="terrain-view reveal">
+              <svg id="terrainSvg" viewBox="0 0 360 150" aria-hidden="true"></svg>
+              <div class="terrain-label"><b id="tvEn">Plateau01</b><span id="tvZh">一号高原</span></div>
+              <p id="tvDesc" class="tv-desc">宽阔平顶的缓坡抬升。</p>
+            </div>
+            <ul class="feat reveal">
+              <li>选区自动填充<b>斜线阴影</b>；非平原地形<b>免疫外部波浪</b>。</li>
+              <li>自动生成等线字体固定标签（<code>Plateau01</code> / 一号高原），连片地形可重命名中英文标题。</li>
+              <li><b>实控区域</b>呈一体红色，并闪烁随机红色方块噪点，无序号。</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ZONE -->
+      <section id="m-zone" class="file" data-label="TACTICAL ZONE SECTION" data-caption="受灾区域黄黑交替闪烁，打击区域红色斜纹持续推进">
+        <div class="file-side">
+          <div class="tile tile-md dark reveal"><span class="t-tag">SECTION</span><span class="t-abbr">Z<svg class="hx"><use href="#hexglyph" /></svg>NE</span><span class="t-sub">TACTICAL ZONE SECTION</span></div>
+          <ul class="doc-lines reveal" aria-hidden="true"><li class="s"></li><li></li><li></li><li></li></ul>
+          <p class="file-no reveal">■ ZONE-001</p>
+        </div>
+        <div class="file-body">
+          <div class="file-glass glass reveal">
+            <span class="screw s1"></span><span class="screw s2"></span>
+            <div class="fg-ghost" aria-hidden="true">TACTICAL</div>
+            <figure class="fg-shot"><img src="assets/img/crop-zones.jpg" alt="打击区域与实控区域" loading="lazy" /></figure>
+            <div class="nameplate">
+              <span class="np-role">MODULE 04</span>
+              <span class="np-name">TACTICAL ZONES</span>
+              <span class="np-zh">战术区域标记</span>
+            </div>
+            <div class="info-card">
+              <div class="ic-head">INFO</div>
+              <dl>
+                <div><dt>MIN</dt><dd>≥ 7 HEX</dd></div>
+                <div><dt>SHADER</dt><dd>GPU · 零 CPU</dd></div>
+                <div><dt>ENTRY</dt><dd>航道起点子菜单</dd></div>
+              </dl>
+            </div>
+          </div>
+          <div class="file-text">
+            <h3 class="reveal">两种区域，两种警示语言</h3>
+            <div class="zone-cards reveal">
+              <article class="zc zc-disaster">
+                <div class="zc-hex" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                <h4>Disaster01 <span>受灾区域</span></h4>
+                <p>部分区块在亮黄 <code>#fde047</code> 与墨黑之间错相闪烁，其余区块呈琥珀橙危险色；预标阶段显示黄黑警戒胶带方框。</p>
+              </article>
+              <article class="zc zc-strike">
+                <div class="zc-hex" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                <h4>Strike01 <span>打击区域</span></h4>
+                <p>红色斜纹自左上向右下平滑推进，并向周围平原激起「投石入水」式同心涟漪；穿越的航道被判定为阻断。</p>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- NOTE -->
+      <section id="m-note" class="file" data-label="ANNOTATION SECTION" data-caption="中文输入，英文落地；颜色与扩散环标记关键区块">
+        <div class="file-side">
+          <div class="tile tile-md dark reveal"><span class="t-tag">SECTION</span><span class="t-abbr">N<svg class="hx"><use href="#hexglyph" /></svg>TE</span><span class="t-sub">ANNOTATION SECTION</span></div>
+          <ul class="doc-lines reveal" aria-hidden="true"><li></li><li></li><li></li><li class="s"></li></ul>
+          <p class="file-no reveal">■ NOTE-001</p>
+        </div>
+        <div class="file-body">
+          <div class="note-grid">
+            <div class="note-card glass reveal">
+              <div class="nc-head"><span>批注文本 · 统一英文显示</span><span class="dlg-coord">HEX [ +4, -1 ]</span></div>
+              <label for="noteInput">输入文本（中文自动转英文，英文直接保留）</label>
+              <input id="noteInput" type="text" maxlength="40" value="北港" autocomplete="off" />
+              <label>最终显示英文</label>
+              <div class="note-out" id="noteOut">North Harbor</div>
+              <div class="note-preview" aria-hidden="true">
+                <span class="np-float" id="noteFloat">North Harbor</span>
+                <span class="np-stem"></span>
+                <span class="np-hex"></span>
+              </div>
+              <p class="note-hint">试试：中央 / 主航道入口 / 礁石警示点 / 东部高地</p>
+            </div>
+            <div class="note-card glass reveal">
+              <div class="nc-head"><span>颜色轮盘 · 标记扩散环</span><span class="dlg-coord">RING</span></div>
+              <div class="swatches" id="swatches">
+                <button type="button" style="--c:#ef4444" aria-pressed="true"><i></i>警示红</button>
+                <button type="button" style="--c:#f59e0b" aria-pressed="false"><i></i>航标橙</button>
+                <button type="button" style="--c:#10b981" aria-pressed="false"><i></i>安全绿</button>
+                <button type="button" style="--c:#3b82f6" aria-pressed="false"><i></i>海图蓝</button>
+                <button type="button" style="--c:#06b6d4" aria-pressed="false"><i></i>信标青</button>
+                <button type="button" style="--c:#27272a" aria-pressed="false"><i></i>炭墨灰</button>
+              </div>
+              <div class="ring-opts" id="ringOpts">
+                <button type="button" data-r="1">1x</button><button type="button" data-r="2">2x</button><button type="button" data-r="3" aria-pressed="true">3x</button><button type="button" data-r="4">4x</button><button type="button" data-r="5">5x</button><button type="button" data-r="6">6x</button><button type="button" data-r="inf">∞</button>
+              </div>
+              <svg id="ringSvg" viewBox="0 0 320 170" aria-hidden="true"></svg>
+            </div>
+          </div>
+          <ul class="feat feat-wide reveal">
+            <li><b>批注文本</b>：默认平贴区块表面，悬停时升起，并以垂直竖线指向原区块；无论输入中文或英文，统一转换为英文显示。</li>
+            <li><b>悬浮标注</b>：引线卡片，包含标题与补充备注（水深、航向、通行提示…）。</li>
+            <li><b>标记扩散环</b>：<code>1x</code>–<code>6x</code> 与 <code>∞</code>，<code>Enter</code> 完成，中心区块与圆环同步闪烁。</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- SAVE -->
+      <section id="m-save" class="file" data-label="SNAPSHOT SECTION" data-caption="每一次推演，都可以被命名、导出与还原">
+        <div class="file-side">
+          <div class="tile tile-md dark reveal"><span class="t-tag">SECTION</span><span class="t-abbr">SAVE</span><span class="t-sub">SNAPSHOT SECTION</span></div>
+          <ul class="doc-lines reveal" aria-hidden="true"><li></li><li class="s"></li><li></li><li></li></ul>
+          <p class="file-no reveal">■ SAVE-001</p>
+        </div>
+        <div class="file-body">
+          <div class="save-wrap">
+            <div class="save-ui glass reveal">
+              <div class="save-btns"><span class="wire">存档</span><span class="wire on">读档列表 <i>3</i></span><span class="wire">快捷键</span></div>
+              <span class="wire wide">重构沙盘</span>
+              <div class="save-list">
+                <div class="sl-head"><span>已保存存档</span><span>×</span></div>
+                <div class="slot"><div><b>北港航线推演 · 终版</b><small>2026-12-29 13:52 · 2 航道 · 5 地形</small></div><span>读取</span><span>导出</span></div>
+                <div class="slot"><div><b>西部山脉通行评估</b><small>2026-12-28 21:07 · 1 航道 · 3 地形</small></div><span>读取</span><span>导出</span></div>
+                <div class="slot"><div><b>电磁风暴应急预案</b><small>2026-12-27 09:41 · 4 航道 · 2 区域</small></div><span>读取</span><span>导出</span></div>
+                <div class="sl-foot"><span class="wire sm">导入存档 (.json)</span></div>
+              </div>
+            </div>
+            <div class="file-text">
+              <h3 class="reveal">左上角，极简线框存档</h3>
+              <ul class="feat reveal">
+                <li>点击「存档」命名保存：<b>全部区块颜色、地形、标注、文本、扩散环、航道与视角</b>。</li>
+                <li>「读档列表」支持读取、导出 <code>.gcat.json</code>、删除，以及导入外部存档。</li>
+                <li>启动时自动读取最新存档；「重构沙盘」一键清空，不影响已保存存档。</li>
+              </ul>
+              <pre class="json reveal" aria-label="存档结构"><code>{
+  "version": 1,
+  "appName": "G.C.A.T.map_test01",
+  "tiles": [ … ],  "routes": [ … ],
+  "terrainRegions": [ … ],
+  "tacticalZones": [ … ],
+  "camera": { "distance": 48, "polar": 0.72 }
+}</code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ============ HAZARD (DARK) ============ -->
+    <section id="hazard" class="hazard" data-label="HAZARD WEATHER SECTION" data-caption="载入成功：灾难天气推演档案" data-dark>
+      <div class="hz-intro">
+        <div class="hz-ring reveal" aria-hidden="true"><span class="o1"></span><span class="o2"></span><em>WTHR</em></div>
+        <div class="hz-proc reveal" aria-hidden="true"><span>PROCESSING</span><i></i></div>
+        <div class="hz-file reveal" aria-hidden="true"><i></i><div>FILE NUMBER: WTHR-07<br />CONFIDENTIALITY: <b>HIGHLY C</b></div></div>
+      </div>
+
+      <div class="sec-index dark reveal"><span>03</span><i></i>HAZARD WEATHER</div>
+      <h2 class="h-big light reveal">灾难天气<br /><span class="ink-o">与航道风险推演</span></h2>
+      <p class="lead light reveal">开启「天气模式」后，四类灾难天气锋面在相机周围的无限世界中生成并演化。EMP 与沙尘暴锋面沿深黄色箭头路径移动，系统实时评估每条航道：<b>通畅 / 拦截预警 / 受影响 / 阻断</b>，并以 A* 算法规划避开高危区域与陡峭山脉的安全绕行。</p>
+
+      <div class="hz-console reveal">
+        <div class="hz-warn" id="hzWarn" aria-live="polite"><span class="tri">!</span><b id="hzWarnText">WARNING</b><span id="hzWarnZh">航道 01 · 阻断</span></div>
+        <div class="hz-grid">
+          <div class="hz-map">
+            <svg id="hazardSvg" role="img" aria-label="灾难天气与航道推演"></svg>
+            <div class="hz-legend">
+              <span><i style="--c:#93c5fd"></i>雷暴</span><span><i style="--c:#c49a5c"></i>沙尘暴</span><span><i style="--c:#facc15"></i>电磁风暴</span><span><i style="--c:#7c90a6"></i>强降雨</span><span><i class="ln"></i>航道</span><span><i class="ln dash"></i>绕行</span>
+            </div>
+          </div>
+          <div class="hz-panel">
+            <div class="hzp-head"><span>灾难天气概率调节</span><span class="mono">PROB.CTRL</span></div>
+            <label class="prob"><span class="pl"><i style="--c:#93c5fd"></i>雷暴 <small>Thunderstorm</small></span><output data-for="thunderstorm">30%</output><input type="range" min="0" max="100" value="30" data-kind="thunderstorm" /></label>
+            <label class="prob"><span class="pl"><i style="--c:#c49a5c"></i>沙尘暴 <small>Sandstorm</small></span><output data-for="sandstorm">45%</output><input type="range" min="0" max="100" value="45" data-kind="sandstorm" /></label>
+            <label class="prob"><span class="pl"><i style="--c:#facc15"></i>电磁风暴 <small>EMP Storm</small></span><output data-for="emp">75%</output><input type="range" min="0" max="100" value="75" data-kind="emp" /></label>
+            <label class="prob"><span class="pl"><i style="--c:#7c90a6"></i>强降雨 <small>Heavy Rain</small></span><output data-for="heavy_rain">65%</output><input type="range" min="0" max="100" value="65" data-kind="heavy_rain" /></label>
+            <div class="hzp-btns">
+              <button type="button" class="hz-btn primary" id="hzRegen">重新生成</button>
+              <button type="button" class="hz-btn" id="hzDetour">绕行</button>
+              <button type="button" class="hz-btn" id="hzReset">恢复默认</button>
+            </div>
+            <div class="hzp-status">
+              <div><span>ROUTE</span><b>航道 01</b></div>
+              <div><span>STATUS</span><b id="hzSev">—</b></div>
+              <div><span>HITS</span><b id="hzHits">0</b></div>
+              <div><span>DETOUR</span><b id="hzDet">—</b></div>
+            </div>
+            <p class="hzp-kinds" id="hzKinds"></p>
+          </div>
+        </div>
+      </div>
+
+      <ul class="hz-points">
+        <li class="reveal"><b>01</b><h4>无限世界锋面</h4><p>平移到远方时自动生成新的气象锋面，始终围绕当前视窗演化。</p></li>
+        <li class="reveal"><b>02</b><h4>接触预警</h4><p>落点标记、即将接触警告与航道拦截点实时刷新。</p></li>
+        <li class="reveal"><b>03</b><h4>A* 安全绕行</h4><p>避开 EMP / 雷暴 / 打击 / 实控区域与陡峭山脉，虚线预览，一键切换。</p></li>
+        <li class="reveal"><b>04</b><h4>紧急撤离</h4><p>起终点已被风暴吞没时，BFS 寻找最短撤离路径并保留 2 格安全边距。</p></li>
+      </ul>
+    </section>
+
+    <!-- ============ SPEC ============ -->
+    <section id="spec" class="spec" data-label="SPECIFICATION SECTION" data-caption="研发架构 · 渲染、语言、构建与启动器">
+      <div class="sec-index reveal"><span>04</span><i></i>SPECIFICATION</div>
+      <div class="spec-stage reveal">
+        <svg class="spec-mark" viewBox="0 0 600 420" aria-hidden="true">
+          <defs>
+            <linearGradient id="rib" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#fbfaf7" /><stop offset="1" stop-color="#cfc9bd" /></linearGradient>
+          </defs>
+          <g id="specRibs" transform="translate(300 210)"></g>
+        </svg>
+        <div class="callout co1"><span class="co-tag">RENDER SECT.</span><b>THREE.JS / WEBGL</b><small>InstancedMesh · 自定义着色器 · 软阴影</small></div>
+        <div class="callout co2"><span class="co-tag">LANGUAGE SECT.</span><b>TYPESCRIPT</b><small>强类型存档结构与公共接口定义</small></div>
+        <div class="callout co3"><span class="co-tag">BUILD SECT.</span><b>VITE</b><small>极速开发服务器与生产构建</small></div>
+        <div class="callout co4"><span class="co-tag">LAUNCHER SECT.</span><b>WINDOWS NATIVE EXE</b><small>无控制台黑框 · 系统托盘常驻 · 心跳同步</small></div>
+        <span class="spec-center">G.C.A.T. LLC.</span>
+      </div>
+
+      <div class="spec-cols">
+        <div class="kbd-panel glass reveal">
+          <div class="kp-head"><span>快捷键对照表</span><span class="mono">SHORTCUTS</span></div>
+          <div class="kp-group">
+            <h5>视角与移动</h5>
+            <div class="kr"><kbd>W / A / S / D</kbd><span>平移地图视角</span></div>
+            <div class="kr"><kbd>↑ / ↓ / ← / →</kbd><span>控制视角俯仰与旋转</span></div>
+            <div class="kr"><kbd>滚轮</kbd><span>缩放视角</span></div>
+            <div class="kr"><kbd>左键拖拽</kbd><span>拖拽平移地图</span></div>
+            <div class="kr"><kbd>Alt+左键 / 中键</kbd><span>自由旋转与俯仰</span></div>
+            <div class="kr"><kbd>V</kbd><span>切换俯视 / 斜视</span></div>
+            <div class="kr"><kbd>R</kbd><span>重置默认视角</span></div>
+          </div>
+          <div class="kp-group">
+            <h5>标注与模式</h5>
+            <div class="kr"><kbd>左键单击</kbd><span>打开区块轮盘</span></div>
+            <div class="kr"><kbd>G</kbd><span>开关地形标注模式</span></div>
+            <div class="kr"><kbd>右键选区</kbd><span>打开地形轮盘</span></div>
+            <div class="kr"><kbd>Enter</kbd><span>确认航道 / 扩散环</span></div>
+            <div class="kr"><kbd>Backspace</kbd><span>撤销航道节点</span></div>
+            <div class="kr"><kbd>Esc</kbd><span>退出当前模式 / 关闭轮盘</span></div>
+          </div>
+        </div>
+        <div class="api-panel reveal">
+          <div class="kp-head"><span>二次开发扩展接口</span><span class="mono">window.GCATMap</span></div>
+          <pre><code><span class="c">// 运行时暴露的标准接口（类型见 src/api.ts）</span>
+<span class="k">const</span> map = window.GCATMap;
+
+map.getStats();             <span class="c">// 区块数 · 航道数 · 模式 · 存档数</span>
+map.exportSnapshot();       <span class="c">// 导出完整地图状态 JSON</span>
+map.importSnapshot(snap);   <span class="c">// 导入地图状态</span>
+map.listSaves();            <span class="c">// 列出存档槽</span>
+map.saveAs(<span class="s">'北港推演'</span>);      <span class="c">// 写入存档</span>
+map.loadSave(id);           <span class="c">// 读取存档</span>
+map.setMode(<span class="s">'TERRAIN_MARK'</span>); <span class="c">// NAVIGATE | ROUTE_DRAW | TERRAIN_MARK</span>
+map.resetCamera();          <span class="c">// 重置视角</span></code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ACCESS ============ -->
+    <section id="access" class="access" data-label="ACCESS SECTION" data-caption="访问通道已开启">
+      <div class="sec-index reveal"><span>05</span><i></i>ACCESS</div>
+      <div class="access-grid">
+        <div>
+          <h2 class="h-big reveal">ACCESS<br />GRANTED</h2>
+          <p class="lead reveal">三种方式进入 G.C.A.T. 沙盘。网页版即为软件本体的完整构建，可直接在浏览器中体验全部功能（存档保存在浏览器本地）。</p>
+          <div class="hero-cta reveal">
+            <a class="btn btn-solid" href="demo/index.html" target="_blank" rel="noopener"><span>在线体验</span><small>LAUNCH DEMO</small></a>
+          </div>
+        </div>
+        <ol class="steps">
+          <li class="reveal"><span class="st-no">A</span><div><h4>直接运行</h4><p>双击根目录下的 <code>G.C.A.T.map_test01.exe</code>——无命令行黑框，右下角系统托盘可重新打开或退出。</p></div></li>
+          <li class="reveal"><span class="st-no">B</span><div><h4>开发调试</h4><pre><code>npm install
+npm run dev</code></pre></div></li>
+          <li class="reveal"><span class="st-no">C</span><div><h4>重新打包 .exe</h4><p>修改代码后重新生成图标并打包：</p><pre><code>npm run build:exe</code></pre></div></li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot" data-label="END OF FILE" data-caption="通用航道标注地形图「第一版」">
+    <div class="foot-mark">
+      <svg><use href="#logo" /></svg>
+      <span>G&nbsp;·&nbsp;C&nbsp;·&nbsp;A&nbsp;·&nbsp;T</span>
+    </div>
+    <div class="foot-meta">
+      <span>通用航道标注地形图「第一版」 · G.C.A.T.map_test01 · V1.0</span>
+      <span>THREE.JS + TYPESCRIPT + VITE · © 2026</span>
+    </div>
+  </footer>
+
+  <script src="js/hexfield.js"></script>
+  <script src="js/hazard-sim.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
